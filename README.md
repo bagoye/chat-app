@@ -225,7 +225,7 @@ chat-app/
 - 통합(TestClient, 실제 핸드셰이크): 정상 연결, 중복 닉네임 4001, 잘못된 닉네임 4002, 허용되지 않은/없는 Origin 거절, 두 사용자 메시지 전달, 퇴장 알림과 목록 정리, 퇴장 후 닉네임 재사용, 같은 세션 재접속 시 연결 교체, 잘못된 메시지 8종, 바이너리 프레임, 최대 길이 경계값, 속도 제한, 한글 닉네임 URL
 - 단위(가짜 WebSocket): 동시 등록 시 하나만 성공, 옛 연결이 새 연결을 지우지 않음, 전송 실패 시 정리·퇴장 알림, **브로드캐스트 도중 목록 변경**, 느린 클라이언트가 다른 사람을 막지 않음, 속도 제한 윈도우
 
-**프론트엔드 (Vitest + Testing Library, 68개)** — `frontend/src/**/*.test.ts(x)`
+**프론트엔드 (Vitest + Testing Library, 69개)** — `frontend/src/**/*.test.ts(x)`
 - 닉네임 유효성 검사, 서버 오류 표시
 - 메시지 입력/전송, 연결 상태에 따른 버튼 활성화, 전송 실패 시 입력 유지
 - 수신 메시지 표시(내 것/남의 것 구분, 시간, HTML 비해석), 접속자 목록
@@ -244,7 +244,7 @@ chat-app/
 
 ```
 backend   $ pytest              → 33 passed
-frontend  $ npm test            → Test Files 7 passed, Tests 68 passed
+frontend  $ npm test            → Test Files 7 passed, Tests 69 passed
 frontend  $ npm run test:e2e    → 4 passed, 1 skipped
           (skipped = 모바일 전용 테스트가 데스크톱 프로젝트에서 건너뛴 것. 모바일 프로젝트에서 실행되어 통과)
 frontend  $ npm run typecheck / npm run lint / npm run build → 통과

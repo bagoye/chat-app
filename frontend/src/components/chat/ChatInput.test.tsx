@@ -39,6 +39,14 @@ describe('ChatInput', () => {
     expect(input).toHaveFocus();
   });
 
+  it('전송 버튼을 눌러도 입력창 포커스가 유지된다 (모바일 키보드가 닫히지 않음)', async () => {
+    const { input, button, user, onSend } = setup();
+    await user.type(input, '첫 메시지');
+    await user.click(button);
+    expect(onSend).toHaveBeenCalledWith('첫 메시지');
+    expect(input).toHaveFocus();
+  });
+
   it('전송에 실패하면 입력 내용을 유지한다', async () => {
     const { input, button, user } = setup({ onSend: vi.fn(() => false) });
     await user.type(input, '잃어버리면 안 되는 글');

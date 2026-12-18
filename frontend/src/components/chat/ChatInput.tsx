@@ -51,6 +51,9 @@ export function ChatInput({ canSend, onSend }: Props) {
         <button
           type="submit"
           disabled={disabled}
+          // 버튼이 포커스를 가져가면 모바일 키보드가 닫힌다. 입력창 포커스를 유지해
+          // 연속으로 메시지를 보낼 때 키보드가 닫혔다 열리지 않게 한다.
+          onMouseDown={(e) => e.preventDefault()}
           className="inline-flex h-11 shrink-0 items-center gap-1.5 rounded-xl bg-indigo-600 px-4 text-sm font-medium text-white hover:bg-indigo-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 disabled:cursor-not-allowed disabled:bg-gray-300 disabled:text-gray-600"
         >
           <SendHorizontal aria-hidden="true" className="h-4 w-4" />
