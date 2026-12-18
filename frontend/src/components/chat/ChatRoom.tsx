@@ -1,7 +1,7 @@
 'use client';
 
 import { RefreshCw, X } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { useChatSocket, type ChatSocketOptions } from '@/hooks/useChatSocket';
 import { useVisualViewport } from '@/hooks/useVisualViewport';
@@ -32,7 +32,8 @@ export function ChatRoom({ nickname, onLeave, onRejected, wsBaseUrl, socketOptio
   // 재접속 시 서버가 "같은 사용자"임을 알 수 있게 하는 탭 단위 식별자
   const [sessionId] = useState(createSessionId);
   const [isUserListOpen, setUserListOpen] = useState(false);
-  const viewport = useVisualViewport();
+  const rootRef = useRef<HTMLDivElement>(null);
+  useVisualViewport(rootRef);
 
   const chat = useChatSocket({
     baseUrl,
@@ -55,14 +56,10 @@ export function ChatRoom({ nickname, onLeave, onRejected, wsBaseUrl, socketOptio
 
   return (
     <div
+      ref={rootRef}
       data-testid="chat-room"
-      className="flex h-dvh flex-col overflow-hidden bg-gray-50"
-      // 보이는 영역(visualViewport)에 위치와 높이를 맞춘다. 미지원 브라우저는 100dvh 로 대체.
-      style={
-        viewport
-          ? { position: 'fixed', left: 0, right: 0, top: viewport.offsetTop, height: viewport.height }
-          : undefined
-      }
+      // 높이·위치는 useVisualViewport 가 보이는 영역에 맞춰 직접 갱신한다. (미지원 브라우저는 100dvh)
+      className="fixed inset-x-0 top-0 flex h-dvh flex-col overflow-hidden bg-gray-50 will-change-transform"
     >
       <ChatHeader
         nickname={nickname}
@@ -104,7 +101,7 @@ export function ChatRoom({ nickname, onLeave, onRejected, wsBaseUrl, socketOptio
 
         <main className="flex min-w-0 flex-1 flex-col">
           {isUserListOpen && (
-            <div id="mobile-user-list" className="max-h-56 shrink-0 overflow-y-auto border-b border-gray-200 bg-white md:hidden">
+            <div id="mobile-user-list" data-scroll-area className="max-h-56 shrink-0 overflow-y-auto overscroll-contain border-b border-gray-200 bg-white md:hidden">
               <UserList users={chat.users} me={nickname} />
             </div>
           )}

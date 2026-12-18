@@ -5,6 +5,8 @@
 html,
 body {
   height: 100%;
+  /* 페이지 전체가 고무줄처럼 당겨지는 동작 방지 (스크롤은 메시지 목록 안에서만) */
+  overscroll-behavior: none;
 }
 
 body {

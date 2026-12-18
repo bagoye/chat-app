@@ -60,7 +60,12 @@ export function ChatMessageList({ items, me }: Props) {
 
   return (
     <div className="relative min-h-0 flex-1">
-      <div ref={scrollRef} onScroll={handleScroll} className="h-full overflow-y-auto overscroll-contain px-3 py-4 sm:px-6">
+      <div
+        ref={scrollRef}
+        onScroll={handleScroll}
+        data-scroll-area
+        className="h-full overflow-y-auto overscroll-contain px-3 py-4 sm:px-6"
+      >
         {items.length === 0 ? (
           <p className="mt-10 text-center text-sm text-gray-500">아직 메시지가 없습니다. 첫 메시지를 보내 보세요.</p>
         ) : null}
