@@ -2,7 +2,8 @@
 
 Next.js와 FastAPI WebSocket으로 만든 **닉네임 기반 실시간 단체 채팅** 서비스입니다.
 
-> 배포 링크: _아직 배포 전입니다. 배포 후 이 자리에 Vercel/Railway 주소를 추가합니다._
+> **배포 링크: https://bagoye-chat-app.vercel.app**  
+> 백엔드 헬스 체크: https://chat-app-production-9866d004.up.railway.app/health
 
 ---
 
@@ -129,14 +130,14 @@ chat-app/
 │   ├── config.py          # 환경변수 설정, Origin·닉네임 검증
 │   ├── rate_limit.py      # 슬라이딩 윈도우 속도 제한
 │   ├── tests/             # pytest (통합 + 경쟁 상태 단위 테스트)
-│   ├── Dockerfile, railway.json, Procfile
+│   ├── Dockerfile, Procfile
 │   └── requirements.txt, requirements-dev.txt
 ├── frontend/
 │   ├── src/
 │   │   ├── app/           # layout, page(입장 ↔ 채팅 전환)
 │   │   ├── components/    # NicknameForm, chat/(ChatRoom, ChatHeader, ChatMessageList,
 │   │   │                  #   ChatMessage, ChatInput, UserList, ConnectionStatus)
-│   │   ├── hooks/         # useChatSocket, useVisualViewportHeight
+│   │   ├── hooks/         # useChatSocket, useVisualViewport
 │   │   ├── lib/           # chatReducer, protocol(파서), reconnect(백오프), wsUrl, validation
 │   │   ├── types/chat.ts  # 메시지 타입 정의
 │   │   └── test/          # MockWebSocket, 테스트 설정
@@ -224,13 +225,14 @@ chat-app/
 - 통합(TestClient, 실제 핸드셰이크): 정상 연결, 중복 닉네임 4001, 잘못된 닉네임 4002, 허용되지 않은/없는 Origin 거절, 두 사용자 메시지 전달, 퇴장 알림과 목록 정리, 퇴장 후 닉네임 재사용, 같은 세션 재접속 시 연결 교체, 잘못된 메시지 8종, 바이너리 프레임, 최대 길이 경계값, 속도 제한, 한글 닉네임 URL
 - 단위(가짜 WebSocket): 동시 등록 시 하나만 성공, 옛 연결이 새 연결을 지우지 않음, 전송 실패 시 정리·퇴장 알림, **브로드캐스트 도중 목록 변경**, 느린 클라이언트가 다른 사람을 막지 않음, 속도 제한 윈도우
 
-**프론트엔드 (Vitest + Testing Library, 63개)** — `frontend/src/**/*.test.ts(x)`
+**프론트엔드 (Vitest + Testing Library, 67개)** — `frontend/src/**/*.test.ts(x)`
 - 닉네임 유효성 검사, 서버 오류 표시
 - 메시지 입력/전송, 연결 상태에 따른 버튼 활성화, 전송 실패 시 입력 유지
 - 수신 메시지 표시(내 것/남의 것 구분, 시간, HTML 비해석), 접속자 목록
 - 지수 백오프 재접속, 최대 횟수 초과, 수동 재연결, `online` 즉시 재접속, heartbeat 타임아웃
 - **Strict Mode에서 열린 연결 1개**, 재렌더링 시 연결 유지, 언마운트 시 연결 종료 및 재접속 취소
 - 중복 닉네임 → 입장 화면 복귀 흐름, 나가기 → 연결 종료
+- 모바일 키보드: `visualViewport`의 높이 감소와 위치 이동(iOS 방식)을 흉내 내 채팅 화면이 보이는 영역에 겹치는지
 
 **E2E (Playwright)** — `frontend/e2e/`
 - 독립된 브라우저 컨텍스트 2개: A 입장 → B 입장 → 양방향 메시지 → B 나가기 → A에서 퇴장 알림·목록 확인
@@ -242,12 +244,23 @@ chat-app/
 
 ```
 backend   $ pytest              → 33 passed
-frontend  $ npm test            → Test Files 6 passed, Tests 63 passed
+frontend  $ npm test            → Test Files 7 passed, Tests 67 passed
 frontend  $ npm run test:e2e    → 4 passed, 1 skipped
           (skipped = 모바일 전용 테스트가 데스크톱 프로젝트에서 건너뛴 것. 모바일 프로젝트에서 실행되어 통과)
 frontend  $ npm run typecheck / npm run lint / npm run build → 통과
 npm audit → 0 vulnerabilities, pip-audit → No known vulnerabilities
 ```
+
+### 배포 환경 검증 (Vercel + Railway)
+
+같은 E2E 테스트를 배포 주소(`https://bagoye-chat-app.vercel.app`)를 대상으로 실행했습니다.
+
+```
+4 passed, 1 skipped   (데스크톱 Chromium 3개 + 모바일 에뮬레이션 1개)
+```
+
+- 배포된 백엔드에 `wss://`로 접속해 입장 알림 수신과 메시지 왕복을 확인했습니다.
+- 허용 목록에 없는 Origin으로 접속하면 HTTP 403으로 거절되는 것을 확인했습니다.
 
 ### 테스트가 잘못된 구현을 잡는지 확인 (변이 검사)
 
@@ -276,7 +289,7 @@ npm audit → 0 vulnerabilities, pip-audit → No known vulnerabilities
 
 - `.github/workflows/ci.yml` (PR, main push): 프론트엔드 타입 검사 · ESLint · Vitest · 빌드 / 백엔드 pytest / Docker 이미지 빌드
 - `.github/workflows/e2e.yml` (PR, main push, 수동 실행): Playwright E2E. 단위 테스트와 분리되어 따로 실행·재실행할 수 있습니다.
-- **현재 구성은 CI(자동 검증)까지입니다.** 자동 배포는 Vercel/Railway의 GitHub 연동으로 설정하며, 아직 설정·확인되지 않았습니다.
+- **현재 구성은 CI(자동 검증)까지입니다.** Vercel과 Railway는 GitHub 저장소에 연결되어 있지만, `main` push 시 자동 배포되는 것은 아직 확인하지 않았습니다. 배포 전에 CI 통과를 기다리도록 설정하지도 않았습니다.
 - Docker 파일은 작성했지만 **작성 환경에 Docker가 없어 로컬에서 이미지를 빌드해 보지 못했습니다.** 이미지 빌드는 CI의 `docker` 작업에서 검증합니다. (Docker 실행 단계와 같은 방식인 Next.js standalone `server.js` 실행은 로컬에서 확인했습니다.)
 
 ## 12. 로컬 실행
@@ -318,12 +331,13 @@ cd frontend && npx playwright install chromium && npm run test:e2e   # 백엔드
 
 ## 13. 배포
 
-> 아직 배포하지 않았습니다. 아래는 이 저장소 기준의 배포 절차입니다.
+> 현재 https://bagoye-chat-app.vercel.app (Vercel) + Railway로 배포되어 있습니다. 아래는 실제로 사용한 설정입니다.
 
 ### 백엔드 — Railway
 1. Railway에서 **New Project → Deploy from GitHub repo**로 이 저장소 선택
-2. 서비스 Settings → **Root Directory를 `backend`** 로 지정 (폴더 안의 `Dockerfile`로 빌드)
-   - 같은 Settings의 **Config-as-code 경로를 `/backend/railway.json`** 으로 지정하면 헬스 체크(`/health`)와 재시작 정책이 적용됩니다. (이 설정 파일 경로는 Root Directory를 따르지 않습니다)
+2. 서비스 Settings → **Root Directory를 `/backend`** 로 지정 (폴더 안의 `Dockerfile`을 자동으로 감지해 빌드)
+   - Settings → Deploy → **Healthcheck Path: `/health`**, Restart Policy: On Failure
+   - Railway의 `railway.json`(Config as Code) 방식은 지원이 중단되어 사용하지 않고, 위 설정을 서비스 설정에 직접 지정했습니다.
 3. Variables: `ALLOWED_ORIGINS=https://<vercel 도메인>` (여러 개면 콤마로 구분)
 4. Settings → Networking → **Generate Domain** → `https://xxx.up.railway.app/health`가 `{"status":"ok"}`인지 확인
 
@@ -343,13 +357,14 @@ cd frontend && npx playwright install chromium && npm run test:e2e   # 백엔드
 
 | 한계 | 설명 / 개선 방향 |
 |---|---|
+| Railway 무료 플랜 슬립 | 무료 플랜은 App Sleeping을 끌 수 없습니다. 접속자가 있으면 heartbeat 트래픽으로 깨어 있지만, 아무도 없을 때 잠들었다면 첫 접속이 몇 초 늦을 수 있습니다(실패 시 클라이언트가 재접속). |
 | 메모리 기반 단일 서버 | 접속자 목록이 서버 메모리에만 있어 **서버가 재시작되면 모든 연결이 끊기고**(클라이언트는 자동 재접속), 메시지 기록은 처음부터 저장하지 않습니다. |
 | 멀티 인스턴스 불가 | 인스턴스마다 접속자 목록이 따로 있어 **서버를 2대 이상 띄우면 서로 다른 인스턴스의 사용자끼리 메시지가 전달되지 않고 닉네임 중복 검사도 깨집니다.** 수평 확장이 필요하면 Redis Pub/Sub 같은 공유 브로커가 필요합니다. |
 | 인증 없음 | 닉네임 선점 방식입니다. 세션 ID는 재접속 식별용이지 인증이 아닙니다. |
 | 메시지 기록 없음 | 새로 입장하거나 재접속한 사용자는 이전 메시지를 볼 수 없습니다. 끊긴 동안 온 메시지도 받지 못합니다. |
 | 브라우저 외 클라이언트의 Origin 위조 | Origin 검증은 브라우저를 통한 Cross-Site WebSocket Hijacking을 막는 장치입니다. 스크립트는 Origin 헤더를 위조할 수 있으므로 속도 제한 등으로만 방어합니다. |
 | 연결 수 제한 없음 | IP별 동시 연결 수 제한은 없습니다. |
-| 실기기 검증 미완료 | 모바일은 Playwright의 Pixel 7 에뮬레이션으로만 확인했습니다. iOS Safari 키보드 동작(`visualViewport` 대응)은 실기기에서 확인이 필요합니다. |
+| 모바일 키보드 | 실기기 테스트에서 키보드가 열릴 때 화면 위쪽이 밀려 올라가 가려지는 문제를 발견했습니다. 높이만이 아니라 `visualViewport.offsetTop`(밀린 위치)까지 따라가도록 수정했고, 테스트로 재현해 검증했습니다. 수정본의 실기기 재확인이 필요합니다. |
 | 성능 미측정 | 동시 접속자 수·지연 시간 등은 측정하지 않았습니다. |
 | 자동 스크롤 동작 | 스크롤 위치 판단 로직은 jsdom이 레이아웃을 계산하지 않아 단위 테스트로 검증하지 못했고, 수동으로만 확인했습니다. |
 
