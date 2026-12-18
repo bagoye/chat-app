@@ -4,7 +4,7 @@ import { RefreshCw, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
 import { useChatSocket, type ChatSocketOptions } from '@/hooks/useChatSocket';
-import { useVisualViewportHeight } from '@/hooks/useVisualViewportHeight';
+import { useVisualViewport } from '@/hooks/useVisualViewport';
 import { FATAL_MESSAGES } from '@/lib/protocol';
 import { createSessionId, resolveWsBaseUrl } from '@/lib/wsUrl';
 
@@ -32,7 +32,7 @@ export function ChatRoom({ nickname, onLeave, onRejected, wsBaseUrl, socketOptio
   // 재접속 시 서버가 "같은 사용자"임을 알 수 있게 하는 탭 단위 식별자
   const [sessionId] = useState(createSessionId);
   const [isUserListOpen, setUserListOpen] = useState(false);
-  const viewportHeight = useVisualViewportHeight();
+  const viewport = useVisualViewport();
 
   const chat = useChatSocket({
     baseUrl,
@@ -55,8 +55,14 @@ export function ChatRoom({ nickname, onLeave, onRejected, wsBaseUrl, socketOptio
 
   return (
     <div
+      data-testid="chat-room"
       className="flex h-dvh flex-col overflow-hidden bg-gray-50"
-      style={viewportHeight ? { height: viewportHeight } : undefined}
+      // 보이는 영역(visualViewport)에 위치와 높이를 맞춘다. 미지원 브라우저는 100dvh 로 대체.
+      style={
+        viewport
+          ? { position: 'fixed', left: 0, right: 0, top: viewport.offsetTop, height: viewport.height }
+          : undefined
+      }
     >
       <ChatHeader
         nickname={nickname}
